@@ -1,5 +1,5 @@
 """Cria a estrutura completa do projeto de monitoramento de obras no QGIS,
-baseada estritamente em Planilha_Coleta_Mapeamento_QGIS_2.xlsx.
+usando Planilha_Coleta_Mapeamento_QGIS.xlsx como modelo.
 
 Uso no QGIS (3.34 ou superior): Complementos > Terminal Python > Mostrar editor
 > abrir este arquivo > Executar.
@@ -11,6 +11,7 @@ import shutil
 from osgeo import gdal, ogr, osr
 from qgis.core import (
     Qgis, QgsCategorizedSymbolRenderer, QgsCoordinateReferenceSystem,
+    QgsCoordinateTransform,
     QgsDefaultValue, QgsEditorWidgetSetup, QgsLayoutItemLabel, QgsLayoutItemLegend,
     QgsLayoutItemMap, QgsLayoutItemPage, QgsLayoutItemScaleBar, QgsLayoutPoint,
     QgsLayoutSize, QgsPrintLayout, QgsProject, QgsRasterLayer, QgsReadWriteContext,
@@ -45,6 +46,11 @@ PASTAS = [
 
 BANCO = os.path.join(DIR_BANCO, f"{PREFIXO}-banco-obras.gpkg")
 PLANILHA_ORIGEM = os.path.join(PASTA_BASE, "Planilha_Coleta_Mapeamento_QGIS_2.xlsx")
+CAMINHO_SCRIPT = globals().get("__file__", os.getcwd())
+PLANILHA_MODELO = os.path.join(
+    os.path.dirname(os.path.abspath(CAMINHO_SCRIPT)),
+    "Planilha_Coleta_Mapeamento_QGIS.xlsx",
+)
 PLANILHA_DESTINO = os.path.join(DIR_PLANILHAS, f"{PREFIXO}-planilha-coleta.xlsx")
 PRANCHA = os.path.join(DIR_SIMBOLOGIA, f"{PREFIXO}-modelo-prancha.qpt")
 PROJETO = os.path.join(RAIZ, f"{NOME_PROJETO}.qgz")
@@ -298,15 +304,16 @@ def criar_banco():
 
 # ---------------------------------------------------------------- planilha
 def preparar_planilha():
-    if os.path.exists(PLANILHA_ORIGEM):
-        shutil.copy2(PLANILHA_ORIGEM, PLANILHA_DESTINO)
-        return
+    for origem in (PLANILHA_ORIGEM, PLANILHA_MODELO):
+        if os.path.exists(origem):
+            shutil.copy2(origem, PLANILHA_DESTINO)
+            return
 
     driver = gdal.GetDriverByName("XLSX")
     if driver is None:
         raise RuntimeError(
             "O driver GDAL XLSX não está disponível. "
-            "Instale/ative o suporte a XLSX ou forneça Planilha_Coleta_Mapeamento_QGIS_2.xlsx."
+            "Instale/ative o suporte a XLSX ou forneça uma planilha modelo."
         )
 
     ds = driver.Create(PLANILHA_DESTINO, 0, 0, 0, gdal.GDT_Unknown)
@@ -416,6 +423,7 @@ def salvar_estilo(camada):
 
 def obter_extensao_mapa():
     padroes = ("*.shp", "*.gpkg", "*.tif", "*.tiff", "*.ecw", "*.img")
+    projeto = QgsProject.instance()
     for padrao in padroes:
         arquivos = glob.glob(
             os.path.join(DIR_BASE_CARTO, "**", padrao),
@@ -426,8 +434,11 @@ def obter_extensao_mapa():
                 ref = QgsRasterLayer(arquivo, "ref", "gdal")
             else:
                 ref = QgsVectorLayer(arquivo, "ref", "ogr")
-            if ref.isValid() and not ref.extent().isEmpty():
-                rect = QgsRectangle(ref.extent())
+            if ref.isValid() and ref.crs().isValid() and not ref.extent().isEmpty():
+                transformacao = QgsCoordinateTransform(
+                    ref.crs(), projeto.crs(), projeto
+                )
+                rect = transformacao.transformBoundingBox(ref.extent())
                 rect.scale(1.05)
                 return rect
     return EXTENSAO_PADRAO

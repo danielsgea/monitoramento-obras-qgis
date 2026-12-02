@@ -24,13 +24,14 @@ Essa pasta pode ser substituída por meio da variável de ambiente `QGIS_MONITOR
 QGIS_MONITORAMENTO_ROOT=C:\caminho\para\Monitoramento de infraestrutura
 ```
 
-O script espera encontrar, na pasta base, o arquivo opcional:
+O script procura uma planilha modelo nesta ordem:
 
 ```text
-Planilha_Coleta_Mapeamento_QGIS_2.xlsx
+<pasta-base>\Planilha_Coleta_Mapeamento_QGIS_2.xlsx
+<pasta-do-script>\Planilha_Coleta_Mapeamento_QGIS.xlsx
 ```
 
-Sem esse arquivo, o script tenta criar uma planilha XLSX vazia usando o driver `XLSX` do GDAL. A criação automática não é realizada caso o QGIS não ofereça esse driver.
+A segunda opção é o modelo versionado neste repositório, que contém as abas `LEIA-ME`, `OBRAS`, `EQUIPAMENTOS`, `RESUMO`, `LISTAS` e `DICIONARIO`. Se nenhum dos arquivos estiver disponível, o script tenta criar uma planilha XLSX vazia usando o driver `XLSX` do GDAL. A criação automática depende de esse driver estar disponível na instalação do QGIS.
 
 ## Uso no QGIS
 
@@ -94,7 +95,7 @@ Para camadas de ponto, as coordenadas usam a geometria. Para linhas, o ponto ini
 
 ## Base cartográfica
 
-A extensão inicial da prancha é obtida do primeiro dado encontrado em `base-cartografica`. O script procura arquivos vetoriais e raster:
+A extensão inicial da prancha é obtida do primeiro dado válido encontrado em `base-cartografica` e transformada para o CRS do projeto (EPSG:31984). O script procura arquivos vetoriais e raster:
 
 - Vetoriais: `.shp`, `.gpkg`
 - Raster: `.tif`, `.tiff`, `.ecw`, `.img`
