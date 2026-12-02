@@ -116,7 +116,7 @@ Campos obrigatórios, domínios e configurações de formulário são definidos 
 
 ## Comportamento de arquivos existentes
 
-- Banco GeoPackage existente: mantido.
+- Banco GeoPackage existente: dados e camadas são preservados; o script registra no catálogo as visões consolidadas existentes, se necessário.
 - Planilha existente: mantida.
 - Projeto `.qgz` existente: o projeto é reprocessado e atualizado.
 - Estilos `.qml` existentes: mantidos.

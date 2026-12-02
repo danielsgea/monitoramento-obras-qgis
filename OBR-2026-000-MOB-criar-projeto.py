@@ -174,6 +174,19 @@ VISAO_OBRAS = "vw_consolidado_obras"
 VISAO_EQUIP = "vw_consolidado_equipamentos"
 
 
+def registrar_visoes(ds):
+    for visao in (VISAO_OBRAS, VISAO_EQUIP):
+        ds.ExecuteSQL(
+            "INSERT OR IGNORE INTO gpkg_contents "
+            "(table_name, data_type, identifier) "
+            f"SELECT '{visao}', 'attributes', '{visao}' "
+            "WHERE EXISTS ("
+            "SELECT 1 FROM sqlite_master "
+            f"WHERE type = 'view' AND name = '{visao}'"
+            ")"
+        )
+
+
 # ---------------------------------------------------------------- visões SQL (cálculos da planilha)
 def sql_visao_obras():
     partes = []
@@ -297,8 +310,17 @@ def criar_banco():
 
     ds.ExecuteSQL(sql_visao_obras())
     ds.ExecuteSQL(sql_visao_equipamentos())
+    registrar_visoes(ds)
 
     camada = None
+    ds = None
+
+
+def registrar_visoes_banco_existente():
+    ds = gdal.OpenEx(BANCO, gdal.OF_UPDATE | gdal.OF_VECTOR)
+    if ds is None:
+        raise RuntimeError("Não foi possível abrir o GeoPackage para atualização.")
+    registrar_visoes(ds)
     ds = None
 
 
@@ -559,6 +581,8 @@ def main():
             print("Cancelado: salve o projeto atual e execute novamente.")
             return
 
+    QgsProject.instance().clear()
+    registrar_visoes_banco_existente()
     criar_projeto()
     print("Projeto criado/atualizado:", PROJETO)
     print("Concluído.")
